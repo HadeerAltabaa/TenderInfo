@@ -1,59 +1,49 @@
 # Tender Scraper
 
-A Python-based web scraping project that collects **Saudi Arabia tender information** from TendersInfo, stores the results in JSON format, exposes the data through a **FastAPI REST API**, and provides a **WebSocket interface** for triggering scraping operations and notifying clients when scraping is complete.
+A Python-based tender scraping system that collects Saudi Arabian tender information from TendersInfo, stores the results in JSON, exposes the data through a FastAPI REST API, and uses WebSockets to trigger scraping and notify clients when the process is complete.
 
 ## Project Overview
 
-The project automates the collection of tender data and reduces the need for manually monitoring tender listings.
+The project consists of three main components:
 
-The scraper uses Selenium with Microsoft Edge to navigate through multiple pages of tender listings, extract relevant information, remove duplicate tenders, and save the results locally.
-
-The project also includes:
-
-* A FastAPI backend for accessing tender data.
-* A WebSocket server for triggering scraping remotely.
-* A WebSocket client for sending scraping requests and receiving completion notifications.
-* PostgreSQL database integration through SQLAlchemy.
-* JSON-based local data storage.
-* Duplicate detection based on tender links.
+* **`main.py`** — Handles web scraping, data cleaning, JSON storage, PostgreSQL integration, and FastAPI endpoints.
+* **`wsServer.py`** — Runs a WebSocket server that receives scraping requests and executes the scraper.
+* **`wsClient.py`** — Connects to the WebSocket server, requests a scraping operation, waits for completion, and retrieves the updated tender data through the API.
 
 ## Features
 
-* Scrapes multiple pages of Saudi tender listings.
+* Scrapes Saudi Arabian tender information from TendersInfo.
+* Uses Selenium with Microsoft Edge WebDriver for browser automation.
 * Extracts:
 
-  * Tender ID
   * Location
   * Sector
-  * Posted Date
-  * Tender Description
-  * Organization Name
-  * Tender Link
+  * Posting date
+  * Tender description
+  * Organization name
+  * Tender link
   * Deadline
-* Automatically detects and skips duplicate tenders.
-* Saves collected data to `tender_data.json`.
+* Removes duplicate tenders using their links.
+* Saves scraped data to `tender_data.json`.
 * Sorts tenders by posting date.
-* Provides REST API endpoints through FastAPI.
-* Supports WebSocket-based scraping requests.
-* Includes PostgreSQL integration for storing tender data.
-* Uses asynchronous WebSocket communication with `asyncio`.
+* Provides a REST API using FastAPI.
+* Provides WebSocket communication between the client and server.
+* Supports PostgreSQL database insertion using SQLAlchemy.
+* Uses asynchronous communication with `asyncio`, `aiohttp`, and `websockets`.
 
 ## Technologies Used
 
-| Technology               | Purpose                               |
-| ------------------------ | ------------------------------------- |
-| Python                   | Core programming language             |
-| Selenium                 | Web scraping and browser automation   |
-| Microsoft Edge WebDriver | Browser automation                    |
-| FastAPI                  | REST API                              |
-| WebSockets               | Real-time client/server communication |
-| aiohttp                  | Asynchronous HTTP requests            |
-| Pandas                   | Data processing                       |
-| SQLAlchemy               | Database interaction                  |
-| PostgreSQL               | Database storage                      |
-| JSON                     | Local data storage                    |
-| asyncio                  | Asynchronous execution                |
-| Git/GitHub               | Version control                       |
+* **Python**
+* **Selenium** — Web scraping and browser automation
+* **Microsoft Edge WebDriver** — Browser automation
+* **FastAPI** — REST API
+* **WebSockets** — Real-time client/server communication
+* **aiohttp** — Asynchronous HTTP requests
+* **asyncio** — Asynchronous task management
+* **Pandas** — Data processing
+* **SQLAlchemy** — Database connectivity
+* **PostgreSQL** — Database storage
+* **JSON** — Local data storage
 
 ## Project Structure
 
@@ -64,71 +54,68 @@ Tender-Scraper/
 ├── wsServer.py
 ├── wsClient.py
 ├── tender_data.json
-├── requirements.txt
 └── README.md
 ```
 
-### `main.py`
+## How It Works
 
-Contains the main scraping logic and FastAPI application.
-
-Responsibilities include:
-
-* Opening TendersInfo with Selenium.
-* Extracting tender information.
-* Navigating between pages.
-* Removing duplicate records.
-* Saving data to JSON.
-* Reading existing tender data.
-* Providing FastAPI endpoints.
-* Providing PostgreSQL insertion functionality.
-
-### `wsServer.py`
-
-Runs a WebSocket server on:
+The system follows this workflow:
 
 ```text
-ws://localhost:8080
-```
-
-It listens for scraping commands and executes:
-
-```python
-scrape_multiple_pages()
-```
-
-After scraping is completed, it sends a notification back to the connected client.
-
-### `wsClient.py`
-
-Connects to the WebSocket server and sends a scraping request:
-
-```text
-scrape:<connection_id>
-```
-
-When the server responds with:
-
-```text
-scrape-finished:<connection_id>
-```
-
-the client retrieves the latest tender data through:
-
-```text
-http://localhost:8000/tenders
+                    ┌──────────────────────┐
+                    │   wsClient.py        │
+                    │                      │
+                    │ Sends scrape request │
+                    └──────────┬───────────┘
+                               │
+                         WebSocket :8080
+                               │
+                               ▼
+                    ┌──────────────────────┐
+                    │   wsServer.py        │
+                    │                      │
+                    │ Receives request     │
+                    │ Starts scraper       │
+                    └──────────┬───────────┘
+                               │
+                               ▼
+                    ┌──────────────────────┐
+                    │      main.py         │
+                    │                      │
+                    │ Selenium scraper     │
+                    │ Data cleaning        │
+                    │ Duplicate checking   │
+                    └──────────┬───────────┘
+                               │
+                               ▼
+                    ┌──────────────────────┐
+                    │ tender_data.json     │
+                    └──────────┬───────────┘
+                               │
+                               │ GET /tenders
+                               ▼
+                    ┌──────────────────────┐
+                    │   FastAPI :8000      │
+                    └──────────┬───────────┘
+                               │
+                               ▼
+                    ┌──────────────────────┐
+                    │   wsClient.py        │
+                    │                      │
+                    │ Retrieves tenders    │
+                    └──────────────────────┘
 ```
 
 ## Installation
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/your-username/Tender-Scraper.git
+git clone <repository-url>
 cd Tender-Scraper
 ```
 
-### 2. Create a virtual environment
+### 2. Create a Virtual Environment
 
 Windows:
 
@@ -142,16 +129,19 @@ Activate it:
 venv\Scripts\activate
 ```
 
-### 3. Install dependencies
+Linux/macOS:
 
-```powershell
-pip install -r requirements.txt
+```bash
+python3 -m venv venv
+source venv/bin/activate
 ```
 
-If a requirements file is not available, install the main dependencies:
+### 3. Install Dependencies
 
-```powershell
-pip install selenium fastapi uvicorn pandas sqlalchemy psycopg schedule aiohttp websockets
+Install the required packages:
+
+```bash
+pip install fastapi uvicorn selenium pandas sqlalchemy psycopg2-binary aiohttp websockets schedule
 ```
 
 ## Configuration
@@ -160,15 +150,15 @@ Before running the project, update the configuration in `main.py`.
 
 ### Edge WebDriver
 
-Set the correct location of Microsoft Edge WebDriver:
+Set the path to your Microsoft Edge WebDriver:
 
 ```python
 edge_driver_path = r"C:\path\to\msedgedriver.exe"
 ```
 
-Make sure the WebDriver version is compatible with your installed Microsoft Edge browser.
+Make sure the WebDriver is compatible with your installed Microsoft Edge version.
 
-### Database
+### Database Connection
 
 If PostgreSQL storage is required, configure:
 
@@ -176,44 +166,30 @@ If PostgreSQL storage is required, configure:
 DB_URL = "your-postgresql-connection-string"
 ```
 
-Do not commit database credentials or connection strings containing passwords to GitHub.
-
-A safer approach is to use environment variables:
-
-```python
-DB_URL = os.getenv("DATABASE_URL")
-```
-
-## Running the Project
-
-The project consists of three components:
+The database must contain a table named:
 
 ```text
-FastAPI Server
-      │
-      ▼
-localhost:8000
-      │
-      │
-      ▼
-Tender Data / Scraper
-
-WebSocket Server
-      │
-      ▼
-localhost:8080
-      │
-      ▲
-      │
-WebSocket Client
+Tander_2
 ```
 
-### 1. Start the FastAPI server
+with a unique column corresponding to:
+
+```text
+col
+```
+
+> If database storage is not required, the `insert_new_tenders()` functionality can be disabled and the JSON file can be used as the primary storage.
+
+## Running the Application
+
+The project contains three separate services/processes.
+
+### 1. Start the FastAPI Server
 
 Run:
 
-```powershell
-uvicorn main:app --reload --host localhost --port 8000
+```bash
+uvicorn main:app --host localhost --port 8000
 ```
 
 The API will be available at:
@@ -228,12 +204,18 @@ FastAPI documentation:
 http://localhost:8000/docs
 ```
 
-### 2. Start the WebSocket server
+### 2. Start the WebSocket Server
 
-Open another terminal and run:
+In a second terminal:
 
-```powershell
+```bash
 python wsServer.py
+```
+
+The WebSocket server listens on:
+
+```text
+ws://localhost:8080
 ```
 
 You should see:
@@ -242,15 +224,33 @@ You should see:
 WebSocket server started on ws://localhost:8080
 ```
 
-### 3. Start the WebSocket client
+### 3. Start the WebSocket Client
 
-Open another terminal and run:
+In a third terminal:
 
-```powershell
+```bash
 python wsClient.py
 ```
 
-The client generates a unique connection ID and sends a scraping request to the WebSocket server.
+The client generates a unique connection ID and sends:
+
+```text
+scrape:<connection_id>
+```
+
+to the WebSocket server.
+
+After scraping finishes, the server responds with:
+
+```text
+scrape-finished:<connection_id>
+```
+
+The client then retrieves the updated data from:
+
+```text
+GET http://localhost:8000/tenders
+```
 
 ## API Endpoints
 
@@ -269,33 +269,40 @@ Example response:
 
 ### `GET /tenders`
 
-Returns all currently stored tenders.
+Returns the currently stored tender data from `tender_data.json`.
 
 Example:
 
-```text
-GET http://localhost:8000/tenders
+```json
+[
+    {
+        "id": 1,
+        "LOCATION": "Riyadh",
+        "SECTOR": "Information Technology",
+        "DATE": "27-Aug-2026",
+        "Tender Description": "Example Tender",
+        "Org Name": "Example Organization",
+        "Link": "https://example.com/tender",
+        "DEADLINE": "10-Sep-2026"
+    }
+]
 ```
 
 ### `PATCH /scrape`
 
-Manually triggers the scraping process.
+Starts the scraping process directly through the FastAPI API.
 
 Example:
 
-```text
-PATCH http://localhost:8000/scrape
+```bash
+curl -X PATCH http://localhost:8000/scrape
 ```
 
-The endpoint returns the updated tender data.
+The endpoint returns the updated tender data after scraping is completed.
 
 ## WebSocket Communication
 
-The WebSocket server listens on:
-
-```text
-ws://localhost:8080
-```
+### Client → Server
 
 The client sends:
 
@@ -306,211 +313,231 @@ scrape:<connection_id>
 For example:
 
 ```text
-scrape:7c5d8e6c-3d0d-4c83-9e7c-123456789abc
+scrape:550e8400-e29b-41d4-a716-446655440000
 ```
 
-After scraping successfully completes, the server responds:
+### Server → Client
+
+When scraping finishes:
 
 ```text
 scrape-finished:<connection_id>
 ```
 
-If scraping fails:
+If an error occurs:
 
 ```text
 scrape-error:<connection_id>
 ```
 
-## Data Format
+The connection remains open after a successful scrape, allowing the client to continue listening for messages.
 
-Tender information is stored in `tender_data.json`.
+## Data Processing
 
-Each record follows this structure:
+The scraper performs several processing steps.
+
+### Data Extraction
+
+Selenium extracts information from the tender table using:
+
+```text
+table#example tbody tr
+```
+
+The scraper extracts the required columns and the tender link.
+
+### Cleaning
+
+Tender descriptions and organization names are processed by `clean_summary()`.
+
+The function separates:
+
+* Tender name
+* Organization name
+
+from the HTML content returned by the website.
+
+### Duplicate Removal
+
+Existing tender links are collected and compared with newly scraped links.
+
+Only tenders with new links are added:
+
+```python
+existing_links = {row["Link"] for row in existing_data if "Link" in row}
+```
+
+### Sorting
+
+The JSON data is sorted by posting date, with the newest tenders appearing first.
+
+## JSON Storage
+
+The scraper stores the collected information in:
+
+```text
+tender_data.json
+```
+
+Each tender follows this structure:
 
 ```json
 {
     "id": 1,
-    "LOCATION": "Saudi Arabia",
-    "SECTOR": "Information Technology",
-    "DATE": "27-Aug-2026",
-    "Tender Description": "Example Tender",
-    "Org Name": "Example Organization",
-    "Link": "https://example.com/tender",
-    "DEADLINE": "30-Sep-2026"
+    "LOCATION": "",
+    "SECTOR": "",
+    "DATE": "",
+    "Tender Description": "",
+    "Org Name": "",
+    "Link": "",
+    "DEADLINE": ""
 }
 ```
 
-## Duplicate Handling
+## PostgreSQL Integration
 
-The scraper prevents duplicate tenders by comparing their `Link` values.
+The `insert_new_tenders()` function loads the JSON data using Pandas and prepares it for PostgreSQL insertion.
 
-Existing links are collected:
+The process:
 
-```python
-existing_links = {
-    row["Link"]
-    for row in existing_data
-    if "Link" in row
-}
-```
-
-Only tenders with new links are added to the existing dataset.
-
-## Database Integration
-
-The project contains PostgreSQL integration using SQLAlchemy.
-
-The `insert_new_tenders()` function:
-
-1. Loads the JSON dataset using Pandas.
-2. Removes incomplete records.
-3. Renames the `id` column to `col`.
+1. Loads the JSON file.
+2. Removes empty rows.
+3. Renames `id` to `col`.
 4. Removes duplicate IDs.
-5. Connects to PostgreSQL.
+5. Reflects the existing database table.
 6. Inserts records in batches.
-7. Uses PostgreSQL `ON CONFLICT DO NOTHING` to avoid duplicate database records.
+7. Uses PostgreSQL `ON CONFLICT DO NOTHING` to prevent duplicate records.
 
-The target database table is currently:
+The target table is:
 
 ```text
 Tander_2
 ```
 
-> Note: `Tander_2` appears to be the existing table name in the project. If this is a typo for `Tender_2`, update it consistently in the database and code.
+## Important Notes
+
+### Running `main.py` Directly
+
+At the bottom of `main.py`, the current code contains:
+
+```python
+if __name__ == "__main__":
+    insert_new_tenders("tender_data.json")
+```
+
+Therefore, running:
+
+```bash
+python main.py
+```
+
+will execute the database insertion function rather than start the FastAPI server.
+
+For the API, use:
+
+```bash
+uvicorn main:app --host localhost --port 8000
+```
+
+### Three Processes
+
+For the complete WebSocket workflow, run the components separately:
+
+```text
+Terminal 1 → FastAPI
+Terminal 2 → WebSocket Server
+Terminal 3 → WebSocket Client
+```
+
+### WebDriver
+
+The Edge WebDriver must be installed and its path correctly configured in `main.py`.
+
+### Database
+
+The current `DB_URL` is empty:
+
+```python
+DB_URL = ""
+```
+
+A valid PostgreSQL connection string must be supplied before using `insert_new_tenders()`.
 
 ## Troubleshooting
 
-### Selenium cannot find EdgeDriver
+### `ModuleNotFoundError`
 
-Check:
+Install the missing package:
 
-```python
-edge_driver_path = r"C:\path\to\msedgedriver.exe"
+```bash
+pip install <package-name>
 ```
 
-Make sure the file exists and is compatible with Microsoft Edge.
+For example:
 
-### WebSocket handler error
-
-If using a recent version of the `websockets` package, the server handler may need to use:
-
-```python
-async def WShandler(websocket):
+```bash
+pip install selenium
 ```
 
-instead of:
+### Edge Driver Error
 
-```python
-async def WShandler(websocket, path):
-```
+Verify:
 
-The exact handler signature depends on the installed `websockets` version.
+* Microsoft Edge is installed.
+* `msedgedriver.exe` exists.
+* The path in `edge_driver_path` is correct.
+* The driver version is compatible with Edge.
 
-Check your version with:
+### Cannot Connect to Port 8000
 
-```powershell
-python -c "import websockets; print(websockets.__version__)"
-```
+Make sure FastAPI is running:
 
-### Cannot connect to port 8000
-
-Make sure the FastAPI server is running:
-
-```powershell
-uvicorn main:app --reload --port 8000
+```bash
+uvicorn main:app --host localhost --port 8000
 ```
 
 Then open:
 
 ```text
-http://localhost:8000/docs
+http://localhost:8000/
 ```
 
-### Cannot connect to WebSocket port 8080
+### WebSocket Connection Error
 
-Make sure the WebSocket server is running:
+Make sure `wsServer.py` is running before starting `wsClient.py`:
 
-```powershell
+```bash
 python wsServer.py
 ```
 
-The expected address is:
+Then:
 
-```text
-ws://localhost:8080
+```bash
+python wsClient.py
 ```
 
-### Database connection error
+### Database Connection Error
 
 Check that:
 
-* PostgreSQL is available.
-* The connection string is correct.
-* The required PostgreSQL driver is installed.
-* The database table `Tander_2` exists.
-* `DB_URL` is not empty.
-
-## Security
-
-Do not upload sensitive credentials to GitHub.
-
-Avoid storing:
-
-```text
-DATABASE_URL
-API keys
-passwords
-authentication tokens
-private credentials
-```
-
-directly inside Python source files.
-
-Use environment variables or a `.env` file instead.
-
-Example:
-
-```env
-DATABASE_URL=your_database_connection_string
-```
-
-Add `.env` to `.gitignore`:
-
-```text
-.env
-venv/
-__pycache__/
-*.pyc
-```
+* PostgreSQL is accessible.
+* `DB_URL` is configured.
+* The `Tander_2` table exists.
+* The `col` column has the appropriate unique constraint for `ON CONFLICT`.
 
 ## Future Improvements
 
-Possible improvements include:
+Potential improvements include:
 
-* Replace hard-coded configuration with environment variables.
+* Move configuration values to environment variables.
+* Add a `.env` file for database credentials.
 * Add structured logging.
-* Add retry handling for failed pages.
-* Improve Selenium error recovery.
-* Run the scraper as a scheduled background task.
-* Add database migrations.
-* Add authentication to the API.
-* Add pagination to `/tenders`.
-* Add filtering by sector, location, and deadline.
-* Containerize the application with Docker.
-* Deploy the API and scraper to a cloud environment.
+* Run scraping as a background FastAPI task.
+* Add automatic scheduled scraping.
+* Add stronger error handling for Selenium.
+* Add pagination/retry handling.
+* Add database migration management.
 * Add automated tests.
-* Replace browser-based scraping with direct API requests if the source website provides a suitable public API.
-
-## Disclaimer
-
-This project is intended for educational and automation purposes. Make sure your use of the source website complies with its terms of service, robots.txt policies, and applicable laws.
-
-## Author
-
-**Hadeer Altabaa**
-
-Computing with Business Graduate | Front-End Developer | Data Analyst | Business Analyst
-
-GitHub: [HadeerAltabaa on GitHub](https://github.com/HadeerAltabaa?utm_source=chatgpt.com)
-
-Portfolio: [Hadeer Altabaa Portfolio](https://hadeeraltabaa.github.io/Portfolio/?utm_source=chatgpt.com)
+* Add Docker support.
+* Add authentication to API endpoints.
+* Add a frontend dashboard for viewing and filtering tenders.
